@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: stianglomsrod-pokedex
+    runtime: node
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start-prod
+    envVars:
+      - key: NODE_VERSION
+        value: '24.14.1'

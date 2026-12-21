@@ -5,6 +5,10 @@ const PORT = process.env.PORT || 5001
 
 app.use(express.static('dist'))
 
+app.get('/version', (req, res) => {
+  res.send(process.env.RENDER_GIT_COMMIT || 'local')
+})
+
 app.listen(PORT, () => {
   console.log(`server started on port ${PORT}`)
 })
