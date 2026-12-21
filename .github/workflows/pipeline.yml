@@ -98,14 +98,14 @@ jobs:
         run: |
           echo "sha=${REVISION:0:7}" >> "$GITHUB_OUTPUT"
           if [[ "${{ needs.tag_release.result }}" == "success" ]]; then
-            echo "details=[view deployment]($APP_URL)" >> "$GITHUB_OUTPUT"
+            echo "details=[app link in README]($REPO_URL#readme)" >> "$GITHUB_OUTPUT"
           else
             failed=()
             if [[ "${{ needs.checks.result }}" == "failure" ]]; then failed+=("lint and tests"); fi
             if [[ "${{ needs.e2e.result }}" == "failure" ]]; then failed+=("build and playwright"); fi
             if [[ "${{ needs.deploy.result }}" == "failure" ]]; then failed+=("deploy"); fi
             if [[ "${{ needs.tag_release.result }}" == "failure" ]]; then failed+=("tag release"); fi
-            subject=$(git log -1 --format=%s 2>/dev/null | cut -c1-120 | tr -d '`\r')
+            subject=$(git log -1 --format=%s 2>/dev/null | sed -E 's|https?://[^[:space:]]+|[link]|gi' | cut -c1-120 | tr -d '`\r')
             printf -v jobs '%s, ' "${failed[@]}"
             echo "details=failed: ${jobs%, } · \`${subject:-see commit}\`" >> "$GITHUB_OUTPUT"
           fi
