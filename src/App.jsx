@@ -23,14 +23,9 @@ const App = () => {
     return <ErrorMessage error={error} />
   }
 
-  let next = null
-  let previous = null
-
-  if (match && match.params) {
-    const pokemonId = pokemonList.find(({ name }) => name === match.params.name).id
-    previous = pokemonList.find(({ id }) => id === pokemonId - 1)
-    next = pokemonList.find(({ id }) => id === pokemonId + 1)
-  }
+  const current = match && pokemonList.find(({ name }) => name === match.params.name)
+  const previous = current && pokemonList.find(({ id }) => id === current.id - 1)
+  const next = current && pokemonList.find(({ id }) => id === current.id + 1)
 
   return (
     <Routes>
