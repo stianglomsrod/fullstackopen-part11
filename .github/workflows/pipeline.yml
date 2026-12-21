@@ -83,7 +83,32 @@ jobs:
     needs: [checks, e2e, deploy, tag_release]
     if: failure() || needs.tag_release.result == 'success'
     runs-on: ubuntu-latest
+    env:
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
+      - uses: actions/checkout@v6
+        if: needs.tag_release.result != 'success'
+        continue-on-error: true
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - name: prepare discord message
+        id: message
+        run: |
+          echo "sha=${REVISION:0:7}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ needs.tag_release.result }}" == "success" ]]; then
+            echo "details=[view deployment]($APP_URL)" >> "$GITHUB_OUTPUT"
+          else
+            failed=()
+            if [[ "${{ needs.checks.result }}" == "failure" ]]; then failed+=("lint and tests"); fi
+            if [[ "${{ needs.e2e.result }}" == "failure" ]]; then failed+=("build and playwright"); fi
+            if [[ "${{ needs.deploy.result }}" == "failure" ]]; then failed+=("deploy"); fi
+            if [[ "${{ needs.tag_release.result }}" == "failure" ]]; then failed+=("tag release"); fi
+            subject=$(git log -1 --format=%s 2>/dev/null | cut -c1-120 | tr -d '`\r')
+            printf -v jobs '%s, ' "${failed[@]}"
+            echo "details=failed: ${jobs%, } · \`${subject:-see commit}\`" >> "$GITHUB_OUTPUT"
+          fi
       - uses: sarisia/actions-status-discord@6503b7955d5dbd166d3800b17ebdb5e0cb965443
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK }}
@@ -92,5 +117,5 @@ jobs:
           status: ${{ needs.tag_release.result == 'success' && 'success' || 'failure' }}
           title: ${{ needs.tag_release.result == 'success' && 'pokedex deployed' || 'pokedex pipeline failed' }}
           description: |
-            commit `${{ github.event.pull_request.head.sha || github.sha }}`
-            [${{ needs.tag_release.result == 'success' && 'view run' || 'check the failed steps in the log' }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            [${{ github.repository }}](${{ env.REPO_URL }}) · `${{ github.head_ref || github.ref_name }}` · [`${{ steps.message.outputs.sha }}`](${{ env.REPO_URL }}/commit/${{ env.REVISION }})
+            ${{ steps.message.outputs.details }} · [view run](${{ env.REPO_URL }}/actions/runs/${{ github.run_id }})
