@@ -29,12 +29,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run eslint
-      - run: npm run build
       - run: npm test
+
+  e2e:
+    name: build and playwright
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:e2e
+
+  deploy:
+    needs: [checks, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(join(github.event.commits.*.message, ' '), '#skip')
+    runs-on: ubuntu-latest
+    steps:
       - name: deploy to render
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(join(github.event.commits.*.message, ' '), '#skip')
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
@@ -49,8 +65,7 @@ jobs:
           exit 1
 
   tag_release:
-    needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(join(github.event.commits.*.message, ' '), '#skip')
+    needs: deploy
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -65,7 +80,7 @@ jobs:
           TAG_PREFIX: v
 
   notify:
-    needs: [checks, tag_release]
+    needs: [checks, e2e, deploy, tag_release]
     if: failure() || needs.tag_release.result == 'success'
     runs-on: ubuntu-latest
     steps:
