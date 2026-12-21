@@ -1,0 +1,13 @@
+name: Check Pokédex
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 8 * * *'
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: check /health
+        run: curl --fail --silent --show-error --max-time 120 https://stianglomsrod-pokedex.onrender.com/health | grep -qx ok
