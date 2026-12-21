@@ -9,6 +9,10 @@ app.get('/version', (req, res) => {
   res.send(process.env.RENDER_GIT_COMMIT || 'local')
 })
 
+app.get('/health', (req, res) => {
+  res.send('ok')
+})
+
 app.listen(PORT, () => {
   console.log(`server started on port ${PORT}`)
 })
