@@ -5,13 +5,21 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 env:
   APP_URL: https://stianglomsrod-pokedex.onrender.com
 
 jobs:
   checks:
+    name: lint and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
